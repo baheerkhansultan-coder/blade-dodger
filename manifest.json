@@ -1,0 +1,9 @@
+{
+  "name": "Blade Dodger",
+  "short_name": "Blade Dodger",
+  "start_url": "./",
+  "display": "fullscreen",
+  "orientation": "any",
+  "background_color": "#000000",
+  "theme_color": "#000000"
+}
