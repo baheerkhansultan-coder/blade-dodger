@@ -3,409 +3,333 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BLADE DODGER — Dynamic World &amp; Knife Dodger</title>
+  <title>BLADE DODGER — 3D Action Reflex</title>
   <style>
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
     body {
-      background: #050811;
+      background: #060913;
       color: #f8fafc;
       min-height: 100vh;
       display: flex;
       flex-direction: column;
       align-items: center;
-      justify-content: center;
       padding: 14px;
-      gap: 10px;
+      gap: 12px;
     }
-    .top-bar {
+    .hud {
       width: 100%;
-      max-width: 920px;
+      max-width: 980px;
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      background: rgba(15, 23, 42, 0.9);
-      border: 1px solid #334155;
+      gap: 12px;
+      background: #0f172a;
+      border: 1px solid #1e293b;
       border-radius: 12px;
-      padding: 10px 14px;
+      padding: 12px 16px;
     }
-    .stats { display: flex; gap: 14px; flex-wrap: wrap; font-weight: 700; font-size: 0.95rem; }
-    .zone-pill {
-      padding: 5px 10px;
-      border-radius: 999px;
-      font-size: 0.82rem;
-      font-weight: 700;
+    .hp-wrap { display: flex; align-items: center; gap: 10px; }
+    .hp-bar {
+      width: 180px;
+      height: 16px;
       background: #1e293b;
-      color: #86efac;
+      border-radius: 999px;
+      overflow: hidden;
       border: 1px solid #334155;
     }
-    canvas {
+    .hp-fill {
+      height: 100%;
       width: 100%;
-      max-width: 920px;
-      height: 500px;
+      background: linear-gradient(90deg, #ef4444, #22c55e);
+      transition: width 0.15s ease;
+    }
+    .stat { font-weight: 700; font-size: 0.95rem; }
+    .coins { color: #facc15; }
+    .lvl { color: #38bdf8; }
+    #gameBox {
+      width: 100%;
+      max-width: 980px;
+      height: 460px;
       border-radius: 14px;
+      overflow: hidden;
       border: 1px solid #334155;
-      display: block;
-      background: #14532d;
+      position: relative;
+      background: #020617;
     }
-    .hint {
-      font-size: 0.85rem;
-      color: #94a3b8;
+    .overlay {
+      position: absolute;
+      inset: 0;
+      background: rgba(2, 6, 23, 0.78);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
       text-align: center;
+      padding: 20px;
     }
+    .hidden { display: none; }
+    .shop {
+      width: 100%;
+      max-width: 980px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      background: #0f172a;
+      border: 1px solid #1e293b;
+      border-radius: 12px;
+      padding: 12px 16px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    button {
+      background: #2563eb;
+      color: #fff;
+      border: none;
+      border-radius: 8px;
+      padding: 9px 14px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 0.88rem;
+    }
+    button:hover { background: #1d4ed8; }
+    button:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
   </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
+      }
+    }
+  </script>
 </head>
 <body>
-  <div class="top-bar">
-    <div class="stats">
-      <span id="scoreText">Score: 0</span>
-      <span id="hpText">HP: 100</span>
-      <span id="levelText">Level: 1</span>
+  <div class="hud">
+    <div class="hp-wrap">
+      <span class="stat" id="hpLabel">HP: 100 / 100</span>
+      <div class="hp-bar"><div class="hp-fill" id="hpFill"></div></div>
     </div>
-    <div class="zone-pill" id="zoneBadge">World: Green Farms</div>
+    <div class="stat lvl" id="levelLabel">Level: 1 / 100</div>
+    <div class="stat coins" id="coinLabel">Coins: 0</div>
+    <div class="stat" id="scoreLabel">Dodged: 0</div>
   </div>
 
-  <canvas id="gameCanvas" width="920" height="500"></canvas>
-  <div class="hint">Move with <b>Arrow Keys / A-D / W-S</b> or <b>Mouse / Touch</b> to dodge knives. World shifts automatically between <b>Green Farms</b>, <b>Spaceships</b>, and <b>Galaxy</b>.</div>
+  <div id="gameBox">
+    <div class="overlay" id="overScreen">
+      <h2 style="font-size:1.8rem;">BLADE HIT — GAME OVER</h2>
+      <p id="finalStats" style="color:#cbd5e1;"></p>
+      <button id="restartBtn">Play Again</button>
+    </div>
+  </div>
 
-  <script>
-    const canvas = document.getElementById("gameCanvas");
-    const ctx = canvas.getContext("2d");
+  <div class="shop">
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button id="speedBtn">Upgrade Dodge Speed (50 Coins)</button>
+      <button id="shieldBtn">Upgrade Armor / Less Damage (75 Coins)</button>
+      <button id="healBtn">Repair +30 HP (40 Coins)</button>
+    </div>
+    <span style="font-size:0.84rem;color:#94a3b8;">Move: A/D or Left/Right Arrows (or Drag)</span>
+  </div>
 
-    const scoreText = document.getElementById("scoreText");
-    const hpText = document.getElementById("hpText");
-    const levelText = document.getElementById("levelText");
-    const zoneBadge = document.getElementById("zoneBadge");
+  <script type="module">
+    import * as THREE from "three";
 
-    const THEMES = [
-      {
-        id: "farms",
-        name: "Green Farms",
-        skyTop: "#38bdf8",
-        skyBottom: "#86efac",
-        groundTop: "#16a34a",
-        groundBottom: "#14532d",
-        stripe: "#22c55e",
-        badgeColor: "#86efac"
-      },
-      {
-        id: "spaceships",
-        name: "Spaceships",
-        skyTop: "#0f172a",
-        skyBottom: "#1e3a8a",
-        groundTop: "#334155",
-        groundBottom: "#0f172a",
-        stripe: "#38bdf8",
-        badgeColor: "#7dd3fc"
-      },
-      {
-        id: "galaxy",
-        name: "Galaxy",
-        skyTop: "#090314",
-        skyBottom: "#3b0764",
-        groundTop: "#1e1b4b",
-        groundBottom: "#090314",
-        stripe: "#c084fc",
-        badgeColor: "#e9d5ff"
-      }
-    ];
+    const box = document.getElementById("gameBox");
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(0x070d1f);
+    scene.fog = new THREE.Fog(0x070d1f, 18, 65);
 
-    let themeIndex = 0;
-    let themeTimer = 0;
-    const THEME_DURATION = 7.5; // seconds per moving world
+    const camera = new THREE.PerspectiveCamera(60, box.clientWidth / box.clientHeight, 0.1, 100);
+    camera.position.set(0, 5.2, 11);
+    camera.lookAt(0, 1.2, -6);
 
-    let score = 0;
+    const renderer = new THREE.WebGLRenderer({ antialias: true });
+    renderer.setSize(box.clientWidth, box.clientHeight);
+    box.appendChild(renderer.domElement);
+
+    scene.add(new THREE.AmbientLight(0x93c5fd, 1.2));
+    const dir = new THREE.DirectionalLight(0xffffff, 1.8);
+    dir.position.set(6, 14, 10);
+    scene.add(dir);
+
+    const floor = new THREE.Mesh(
+      new THREE.PlaneGeometry(16, 90),
+      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 })
+    );
+    floor.rotation.x = -Math.PI / 2;
+    floor.position.z = -30;
+    scene.add(floor);
+
+    const grid = new THREE.GridHelper(90, 45, 0x38bdf8, 0x1e293b);
+    grid.position.set(0, 0.02, -30);
+    scene.add(grid);
+
+    const player = new THREE.Mesh(
+      new THREE.BoxGeometry(1.1, 1.6, 1.1),
+      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.35 })
+    );
+    player.position.set(0, 0.8, 3);
+    scene.add(player);
+
     let hp = 100;
+    const maxHp = 100;
+    let coins = 0;
+    let dodged = 0;
     let level = 1;
-    let gameOver = false;
+    let speedLvl = 1;
+    let armorLvl = 1;
+    let dead = false;
 
-    const player = {
-      x: 150,
-      y: canvas.height / 2,
-      radius: 18,
-      speed: 340
-    };
+    const blades = [];
+    let spawnTimer = 0;
+
+    function spawnBlade() {
+      const bladeGroup = new THREE.Group();
+      const steel = new THREE.Mesh(
+        new THREE.ConeGeometry(0.42, 1.9, 4),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.85, roughness: 0.2 })
+      );
+      steel.rotation.x = Math.PI / 2;
+      bladeGroup.add(steel);
+
+      const laneX = (Math.random() - 0.5) * 12.5;
+      bladeGroup.position.set(laneX, 0.85, -48);
+      scene.add(bladeGroup);
+      blades.push({
+        mesh: bladeGroup,
+        speed: 18 + level * 0.42 + Math.random() * 6
+      });
+    }
 
     const keys = {};
     window.addEventListener("keydown", (e) => { keys[e.key.toLowerCase()] = true; });
     window.addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
 
-    canvas.addEventListener("mousemove", (e) => {
-      if (gameOver) return;
-      const rect = canvas.getBoundingClientRect();
-      const scaleX = canvas.width / rect.width;
-      const scaleY = canvas.height / rect.height;
-      player.x = (e.clientX - rect.left) * scaleX;
-      player.y = (e.clientY - rect.top) * scaleY;
+    box.addEventListener("pointermove", (e) => {
+      if (dead) return;
+      const rect = box.getBoundingClientRect();
+      const norm = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      player.position.x = Math.max(-6.4, Math.min(6.4, norm * 6.8));
     });
 
-    canvas.addEventListener("touchmove", (e) => {
-      if (gameOver || !e.touches[0]) return;
-      const rect = canvas.getBoundingClientRect();
-      const scaleX = canvas.width / rect.width;
-      const scaleY = canvas.height / rect.height;
-      player.x = (e.touches[0].clientX - rect.left) * scaleX;
-      player.y = (e.touches[0].clientY - rect.top) * scaleY;
-    }, { passive: true });
+    const hpLabel = document.getElementById("hpLabel");
+    const hpFill = document.getElementById("hpFill");
+    const levelLabel = document.getElementById("levelLabel");
+    const coinLabel = document.getElementById("coinLabel");
+    const scoreLabel = document.getElementById("scoreLabel");
+    const overScreen = document.getElementById("overScreen");
+    const finalStats = document.getElementById("finalStats");
+    const speedBtn = document.getElementById("speedBtn");
+    const shieldBtn = document.getElementById("shieldBtn");
+    const healBtn = document.getElementById("healBtn");
 
-    // Scrolling background scenery layers
-    let scrollOffset = 0;
-    const stars = Array.from({ length: 70 }, () => ({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      r: 1 + Math.random() * 2.2,
-      spd: 40 + Math.random() * 110
-    }));
-
-    const ships = Array.from({ length: 6 }, (_, i) => ({
-      x: canvas.width + i * 210,
-      y: 65 + (i % 4) * 95,
-      w: 58,
-      h: 18,
-      spd: 170 + (i % 3) * 65
-    }));
-
-    const farmProps = Array.from({ length: 8 }, (_, i) => ({
-      x: i * 160,
-      y: 355 + (i % 2) * 58,
-      w: 44,
-      h: 28
-    }));
-
-    // Incoming knives
-    const knives = [];
-    let spawnCooldown = 0.65;
-
-    function spawnKnife() {
-      const y = 36 + Math.random() * (canvas.height - 72);
-      const speed = 290 + level * 28 + Math.random() * 120;
-      knives.push({
-        x: canvas.width + 30,
-        y,
-        speed,
-        angle: (Math.random() - 0.5) * 0.14,
-        hit: false
-      });
+    function updateUI() {
+      hpLabel.textContent = `HP: ${hp} / ${maxHp}`;
+      hpFill.style.width = `${(hp / maxHp) * 100}%`;
+      levelLabel.textContent = `Level: ${level} / 100`;
+      coinLabel.textContent = `Coins: ${coins}`;
+      scoreLabel.textContent = `Dodged: ${dodged}`;
+      speedBtn.textContent = `Upgrade Speed Lv.${speedLvl} (${speedLvl * 50} Coins)`;
+      speedBtn.disabled = coins < speedLvl * 50;
+      shieldBtn.textContent = `Upgrade Armor Lv.${armorLvl} (${armorLvl * 75} Coins)`;
+      shieldBtn.disabled = coins < armorLvl * 75;
+      healBtn.disabled = coins < 40 || hp >= maxHp;
     }
 
-    function applyTheme(idx) {
-      themeIndex = idx % THEMES.length;
-      const t = THEMES[themeIndex];
-      zoneBadge.textContent = `World: ${t.name}`;
-      zoneBadge.style.color = t.badgeColor;
-    }
+    speedBtn.onclick = () => {
+      const cost = speedLvl * 50;
+      if (coins >= cost) { coins -= cost; speedLvl++; updateUI(); }
+    };
+    shieldBtn.onclick = () => {
+      const cost = armorLvl * 75;
+      if (coins >= cost) { coins -= cost; armorLvl++; updateUI(); }
+    };
+    healBtn.onclick = () => {
+      if (coins >= 40 && hp < maxHp) {
+        coins -= 40;
+        hp = Math.min(maxHp, hp + 30);
+        updateUI();
+      }
+    };
 
-    function resetGame() {
-      score = 0;
+    document.getElementById("restartBtn").onclick = () => {
+      blades.forEach((b) => scene.remove(b.mesh));
+      blades.length = 0;
       hp = 100;
+      dodged = 0;
       level = 1;
-      themeTimer = 0;
-      knives.length = 0;
-      player.x = 150;
-      player.y = canvas.height / 2;
-      gameOver = false;
-      applyTheme(0);
-    }
+      dead = false;
+      player.position.x = 0;
+      overScreen.classList.add("hidden");
+      updateUI();
+    };
 
-    canvas.addEventListener("click", () => {
-      if (gameOver) resetGame();
-    });
+    const clock = new THREE.Clock();
+    function animate() {
+      requestAnimationFrame(animate);
+      const dt = Math.min(clock.getDelta(), 0.05);
 
-    function drawBackground(dt) {
-      const theme = THEMES[themeIndex];
-      const worldSpeed = 140 + level * 15;
-      scrollOffset = (scrollOffset + worldSpeed * dt) % 120;
+      if (!dead) {
+        let dirX = 0;
+        if (keys["arrowleft"] || keys["a"]) dirX -= 1;
+        if (keys["arrowright"] || keys["d"]) dirX += 1;
+        const moveSpd = 10 + (speedLvl - 1) * 2.2;
+        player.position.x = Math.max(-6.4, Math.min(6.4, player.position.x + dirX * moveSpd * dt));
 
-      // Sky & Ground split
-      const skyGrad = ctx.createLinearGradient(0, 0, 0, canvas.height * 0.68);
-      skyGrad.addColorStop(0, theme.skyTop);
-      skyGrad.addColorStop(1, theme.skyBottom);
-      ctx.fillStyle = skyGrad;
-      ctx.fillRect(0, 0, canvas.width, canvas.height * 0.68);
+        grid.position.z += (14 + level * 0.25) * dt;
+        if (grid.position.z > -20) grid.position.z = -30;
 
-      const groundGrad = ctx.createLinearGradient(0, canvas.height * 0.68, 0, canvas.height);
-      groundGrad.addColorStop(0, theme.groundTop);
-      groundGrad.addColorStop(1, theme.groundBottom);
-      ctx.fillStyle = groundGrad;
-      ctx.fillRect(0, canvas.height * 0.68, canvas.width, canvas.height * 0.32);
-
-      // Moving ground stripes
-      ctx.fillStyle = theme.stripe;
-      ctx.globalAlpha = 0.25;
-      for (let x = -scrollOffset; x < canvas.width + 120; x += 120) {
-        ctx.fillRect(x, canvas.height * 0.76, 65, 8);
-      }
-      ctx.globalAlpha = 1;
-
-      if (theme.id === "farms") {
-        farmProps.forEach((f) => {
-          f.x -= worldSpeed * dt;
-          if (f.x < -80) f.x = canvas.width + 80;
-          // Crop rows / mini barn
-          ctx.fillStyle = "#dc2626";
-          ctx.fillRect(f.x, f.y - f.h, f.w, f.h);
-          ctx.fillStyle = "#fef08a";
-          ctx.fillRect(f.x + 14, f.y - f.h + 8, 12, 12);
-        });
-      } else if (theme.id === "spaceships") {
-        stars.forEach((s) => {
-          s.x -= s.spd * 0.7 * dt;
-          if (s.x < 0) s.x = canvas.width;
-          ctx.fillStyle = "#e2e8f0";
-          ctx.beginPath();
-          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-          ctx.fill();
-        });
-        ships.forEach((sh) => {
-          sh.x -= sh.spd * dt;
-          if (sh.x < -90) sh.x = canvas.width + 120;
-          ctx.fillStyle = "#cbd5e1";
-          ctx.beginPath();
-          ctx.ellipse(sh.x, sh.y, sh.w * 0.5, sh.h * 0.45, 0, 0, Math.PI * 2);
-          ctx.fill();
-          ctx.fillStyle = "#38bdf8";
-          ctx.beginPath();
-          ctx.arc(sh.x + 8, sh.y - 3, 6, 0, Math.PI * 2);
-          ctx.fill();
-        });
-      } else if (theme.id === "galaxy") {
-        stars.forEach((s) => {
-          s.x -= s.spd * dt;
-          if (s.x < 0) s.x = canvas.width;
-          ctx.fillStyle = s.r > 2 ? "#f472b6" : "#f8fafc";
-          ctx.beginPath();
-          ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2);
-          ctx.fill();
-        });
-        // Glowing nebula band
-        const nebX = canvas.width - ((scrollOffset * 4) % (canvas.width + 300)) + 150;
-        const nebGrad = ctx.createRadialGradient(nebX, 170, 15, nebX, 170, 170);
-        nebGrad.addColorStop(0, "rgba(192, 132, 252, 0.35)");
-        nebGrad.addColorStop(0.6, "rgba(56, 189, 248, 0.14)");
-        nebGrad.addColorStop(1, "rgba(0, 0, 0, 0)");
-        ctx.fillStyle = nebGrad;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-      }
-    }
-
-    function drawKnife(k) {
-      ctx.save();
-      ctx.translate(k.x, k.y);
-      ctx.rotate(k.angle);
-
-      // Blade pointing left toward player
-      ctx.fillStyle = "#f1f5f9";
-      ctx.beginPath();
-      ctx.moveTo(-28, 0);
-      ctx.lineTo(6, -7);
-      ctx.lineTo(6, 7);
-      ctx.closePath();
-      ctx.fill();
-
-      // Handle
-      ctx.fillStyle = "#ef4444";
-      ctx.fillRect(6, -4, 14, 8);
-      ctx.restore();
-    }
-
-    function drawPlayer() {
-      ctx.save();
-      ctx.translate(player.x, player.y);
-      ctx.fillStyle = "#38bdf8";
-      ctx.beginPath();
-      ctx.arc(0, 0, player.radius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.lineWidth = 3;
-      ctx.strokeStyle = "#f8fafc";
-      ctx.stroke();
-
-      // Visor / direction indicator
-      ctx.fillStyle = "#0f172a";
-      ctx.fillRect(2, -6, 11, 12);
-      ctx.restore();
-    }
-
-    let lastTime = performance.now();
-    function loop(now) {
-      requestAnimationFrame(loop);
-      const dt = Math.min((now - lastTime) / 1000, 0.05);
-      lastTime = now;
-
-      drawBackground(dt);
-
-      if (!gameOver) {
-        themeTimer += dt;
-        if (themeTimer >= THEME_DURATION) {
-          themeTimer = 0;
-          applyTheme(themeIndex + 1);
+        spawnTimer -= dt;
+        if (spawnTimer <= 0) {
+          spawnBlade();
+          spawnTimer = Math.max(0.16, 0.65 - level * 0.005);
         }
 
-        let vx = 0;
-        let vy = 0;
-        if (keys["arrowleft"] || keys["a"]) vx -= 1;
-        if (keys["arrowright"] || keys["d"]) vx += 1;
-        if (keys["arrowup"] || keys["w"]) vy -= 1;
-        if (keys["arrowdown"] || keys["s"]) vy += 1;
-        if (vx !== 0 || vy !== 0) {
-          const len = Math.hypot(vx, vy);
-          player.x += (vx / len) * player.speed * dt;
-          player.y += (vy / len) * player.speed * dt;
-        }
+        for (let i = blades.length - 1; i >= 0; i--) {
+          const b = blades[i];
+          b.mesh.position.z += b.speed * dt;
+          b.mesh.rotation.z += 12 * dt;
 
-        player.x = Math.max(player.radius, Math.min(canvas.width - player.radius, player.x));
-        player.y = Math.max(player.radius, Math.min(canvas.height - player.radius, player.y));
-
-        spawnCooldown -= dt;
-        if (spawnCooldown <= 0) {
-          spawnKnife();
-          spawnCooldown = Math.max(0.22, 0.72 - level * 0.035);
-        }
-
-        for (let i = knives.length - 1; i >= 0; i--) {
-          const k = knives[i];
-          k.x -= k.speed * dt;
-          k.y += Math.sin(k.angle) * k.speed * dt;
-          drawKnife(k);
-
-          const dx = k.x - player.x;
-          const dy = k.y - player.y;
-          if (!k.hit && Math.hypot(dx, dy) < player.radius + 14) {
-            k.hit = true;
-            hp = Math.max(0, hp - 20);
-            knives.splice(i, 1);
-            if (hp <= 0) gameOver = true;
+          const dx = Math.abs(b.mesh.position.x - player.position.x);
+          const dz = Math.abs(b.mesh.position.z - player.position.z);
+          if (dx < 0.85 && dz < 0.95) {
+            scene.remove(b.mesh);
+            blades.splice(i, 1);
+            const dmg = Math.max(6, 20 - (armorLvl - 1) * 3);
+            hp = Math.max(0, hp - dmg);
+            if (hp <= 0) {
+              dead = true;
+              finalStats.textContent = `Reached Level ${level} • Dodged ${dodged} Blades`;
+              overScreen.classList.remove("hidden");
+            }
+            updateUI();
             continue;
           }
 
-          if (k.x < -50) {
-            knives.splice(i, 1);
-            score += 10;
-            level = 1 + Math.floor(score / 100);
+          if (b.mesh.position.z > 8) {
+            scene.remove(b.mesh);
+            blades.splice(i, 1);
+            dodged++;
+            coins += 5 + Math.floor(level / 5);
+            level = Math.min(100, 1 + Math.floor(dodged / 8));
+            updateUI();
           }
         }
-
-        drawPlayer();
-      } else {
-        drawPlayer();
-        ctx.fillStyle = "rgba(2, 6, 23, 0.72)";
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-        ctx.fillStyle = "#f8fafc";
-        ctx.font = "bold 36px system-ui";
-        ctx.textAlign = "center";
-        ctx.fillText("HIT BY A BLADE — GAME OVER", canvas.width / 2, canvas.height / 2 - 14);
-        ctx.font = "18px system-ui";
-        ctx.fillStyle = "#93c5fd";
-        ctx.fillText("Click anywhere on the canvas to play again", canvas.width / 2, canvas.height / 2 + 24);
       }
 
-      scoreText.textContent = `Score: ${score}`;
-      hpText.textContent = `HP: ${hp}`;
-      levelText.textContent = `Level: ${level}`;
+      renderer.render(scene, camera);
     }
 
-    applyTheme(0);
-    requestAnimationFrame(loop);
+    window.addEventListener("resize", () => {
+      if (!box.clientWidth || !box.clientHeight) return;
+      camera.aspect = box.clientWidth / box.clientHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(box.clientWidth, box.clientHeight);
+    });
+
+    updateUI();
+    animate();
   </script>
 </body>
 </html>
