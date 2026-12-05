@@ -2,334 +2,1831 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BLADE DODGER — 3D Action Reflex</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BLADE DODGER — 3D Action Reflex Game</title>
   <style>
-    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    /* =========================================================================
+       GLOBAL & LAYOUT STYLES
+       ========================================================================= */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+      touch-action: manipulation;
+    }
+
     body {
-      background: #060913;
+      background-color: #070913;
       color: #f8fafc;
-      min-height: 100vh;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+      overflow: hidden;
+      width: 100vw;
+      height: 100vh;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      padding: 14px;
-      gap: 12px;
     }
-    .hud {
+
+    #game-container {
+      position: relative;
       width: 100%;
-      max-width: 980px;
+      height: 100%;
+      overflow: hidden;
+      background: radial-gradient(circle at 50% 35%, #161d38 0%, #070913 80%);
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    /* =========================================================================
+       HUD (TOP HEALTH BAR, LEVEL, MONEY, BUTTONS)
+       ========================================================================= */
+    #hud {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      padding: 12px 16px;
       display: flex;
-      flex-wrap: wrap;
+      flex-direction: column;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 10;
+    }
+
+    .hud-top-row {
+      display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 12px;
-      background: #0f172a;
-      border: 1px solid #1e293b;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    /* Health Bar Container */
+    .hp-wrapper {
+      flex: 1;
+      min-width: 180px;
+      max-width: 320px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid #334155;
       border-radius: 12px;
-      padding: 12px 16px;
+      padding: 6px 10px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
     }
-    .hp-wrap { display: flex; align-items: center; gap: 10px; }
-    .hp-bar {
-      width: 180px;
-      height: 16px;
+
+    .hp-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      margin-bottom: 4px;
+      color: #e2e8f0;
+    }
+
+    .hp-bar-bg {
+      width: 100%;
+      height: 12px;
       background: #1e293b;
-      border-radius: 999px;
+      border-radius: 6px;
       overflow: hidden;
-      border: 1px solid #334155;
     }
-    .hp-fill {
+
+    #hp-bar-fill {
+      width: 100%;
       height: 100%;
-      width: 100%;
       background: linear-gradient(90deg, #ef4444, #22c55e);
-      transition: width 0.15s ease;
+      border-radius: 6px;
+      transition: width 0.15s ease-out, background 0.3s;
     }
-    .stat { font-weight: 700; font-size: 0.95rem; }
-    .coins { color: #facc15; }
-    .lvl { color: #38bdf8; }
-    #gameBox {
+
+    /* Level & Wave Progress */
+    .level-wrapper {
+      flex: 1;
+      min-width: 160px;
+      max-width: 280px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 2px solid #334155;
+      border-radius: 12px;
+      padding: 6px 10px;
+      text-align: center;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5);
+    }
+
+    .level-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 800;
+      color: #38bdf8;
+      margin-bottom: 4px;
+    }
+
+    .level-bar-bg {
       width: 100%;
-      max-width: 980px;
-      height: 460px;
-      border-radius: 14px;
+      height: 10px;
+      background: #1e293b;
+      border-radius: 5px;
       overflow: hidden;
-      border: 1px solid #334155;
-      position: relative;
-      background: #020617;
     }
-    .overlay {
+
+    #level-bar-fill {
+      width: 0%;
+      height: 100%;
+      background: linear-gradient(90deg, #0284c7, #38bdf8);
+      transition: width 0.2s ease-out;
+    }
+
+    /* Money & Action Buttons */
+    .hud-right {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      pointer-events: auto;
+    }
+
+    .money-pill {
+      background: rgba(15, 23, 42, 0.9);
+      border: 2px solid #eab308;
+      color: #fde047;
+      font-weight: 900;
+      font-size: 15px;
+      padding: 7px 14px;
+      border-radius: 999px;
+      box-shadow: 0 0 15px rgba(234, 179, 8, 0.25);
+    }
+
+    .hud-btn {
+      background: linear-gradient(135deg, #2563eb, #1d4ed8);
+      color: #fff;
+      border: 2px solid #60a5fa;
+      border-radius: 12px;
+      padding: 8px 14px;
+      font-weight: 800;
+      font-size: 13px;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+      transition: transform 0.1s, filter 0.15s;
+    }
+
+    .hud-btn:hover {
+      filter: brightness(1.15);
+    }
+
+    .hud-btn:active {
+      transform: scale(0.95);
+    }
+
+    .hud-btn.secondary {
+      background: rgba(30, 41, 59, 0.9);
+      border-color: #475569;
+      box-shadow: none;
+    }
+
+    /* Cooldown Indicators */
+    .ability-bars {
+      display: flex;
+      gap: 12px;
+      justify-content: center;
+      font-size: 11px;
+      font-weight: 700;
+    }
+
+    .ability-pill {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid #334155;
+      padding: 4px 10px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .mini-bar {
+      width: 55px;
+      height: 6px;
+      background: #1e293b;
+      border-radius: 3px;
+      overflow: hidden;
+    }
+
+    #dash-cd-fill {
+      width: 100%;
+      height: 100%;
+      background: #38bdf8;
+    }
+
+    #pulse-cd-fill {
+      width: 0%;
+      height: 100%;
+      background: #c084fc;
+    }
+
+    /* =========================================================================
+       MOBILE / ON-SCREEN CONTROLS
+       ========================================================================= */
+    #mobile-controls {
       position: absolute;
-      inset: 0;
-      background: rgba(2, 6, 23, 0.78);
+      bottom: 18px;
+      left: 0;
+      width: 100%;
+      padding: 0 18px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      pointer-events: none;
+      z-index: 15;
+    }
+
+    .ctrl-group {
+      display: flex;
+      gap: 12px;
+      pointer-events: auto;
+    }
+
+    .ctrl-btn {
+      width: 68px;
+      height: 68px;
+      border-radius: 20px;
+      background: rgba(30, 41, 59, 0.75);
+      border: 2px solid rgba(148, 163, 184, 0.45);
+      color: #f8fafc;
+      font-size: 22px;
+      font-weight: 900;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 12px;
-      text-align: center;
-      padding: 20px;
-    }
-    .hidden { display: none; }
-    .shop {
-      width: 100%;
-      max-width: 980px;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 10px;
-      background: #0f172a;
-      border: 1px solid #1e293b;
-      border-radius: 12px;
-      padding: 12px 16px;
-      align-items: center;
-      justify-content: space-between;
-    }
-    button {
-      background: #2563eb;
-      color: #fff;
-      border: none;
-      border-radius: 8px;
-      padding: 9px 14px;
-      font-weight: 700;
       cursor: pointer;
-      font-size: 0.88rem;
+      backdrop-filter: blur(6px);
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
+      transition: transform 0.08s, background 0.1s;
     }
-    button:hover { background: #1d4ed8; }
-    button:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
-  </style>
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.169.0/build/three.module.js"
+
+    .ctrl-btn span {
+      font-size: 10px;
+      letter-spacing: 0.5px;
+      margin-top: 2px;
+      color: #94a3b8;
+    }
+
+    .ctrl-btn:active, .ctrl-btn.pressed {
+      transform: scale(0.92);
+      background: rgba(56, 189, 248, 0.35);
+      border-color: #38bdf8;
+    }
+
+    .ctrl-btn.pulse-btn {
+      border-color: rgba(192, 132, 252, 0.6);
+    }
+
+    /* =========================================================================
+       MODALS (START SCREEN, UPGRADE SHOP, LEVEL SELECT, GAME OVER)
+       ========================================================================= */
+    .overlay-modal {
+      position: absolute;
+      inset: 0;
+      background: rgba(5, 8, 18, 0.85);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 30;
+    }
+
+    .hidden {
+      display: none !important;
+    }
+
+    .modal-card {
+      background: #0f172a;
+      border: 2px solid #334155;
+      border-radius: 20px;
+      width: 100%;
+      max-width: 580px;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+      text-align: center;
+    }
+
+    .game-title {
+      font-size: 34px;
+      font-weight: 900;
+      letter-spacing: 1.5px;
+      background: linear-gradient(90deg, #38bdf8, #818cf8, #f43f5e);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: #94a3b8;
+      font-size: 14px;
+      line-height: 1.5;
+      margin-bottom: 20px;
+    }
+
+    .controls-guide {
+      background: #1e293b;
+      border-radius: 14px;
+      padding: 12px;
+      margin-bottom: 20px;
+      font-size: 13px;
+      color: #cbd5e1;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      text-align: left;
+    }
+
+    .primary-cta {
+      width: 100%;
+      padding: 14px 20px;
+      font-size: 17px;
+      font-weight: 900;
+      border-radius: 14px;
+      border: none;
+      color: #fff;
+      background: linear-gradient(135deg, #2563eb, #7c3aed);
+      cursor: pointer;
+      box-shadow: 0 8px 25px rgba(99, 102, 241, 0.45);
+      transition: transform 0.12s, filter 0.15s;
+    }
+
+    .primary-cta:hover {
+      filter: brightness(1.12);
+    }
+
+    .primary-cta:active {
+      transform: scale(0.97);
+    }
+
+    /* Upgrade Cards Grid */
+    .shop-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 14px;
+      border-bottom: 1px solid #1e293b;
+      padding-bottom: 10px;
+    }
+
+    .upgrade-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      margin-bottom: 18px;
+      text-align: left;
+    }
+
+    .upgrade-item {
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .upg-info h4 {
+      font-size: 15px;
+      font-weight: 800;
+      color: #f8fafc;
+      margin-bottom: 3px;
+    }
+
+    .upg-info p {
+      font-size: 12px;
+      color: #94a3b8;
+      margin-bottom: 4px;
+    }
+
+    .upg-lvl {
+      font-size: 11px;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+
+    .buy-btn {
+      background: linear-gradient(135deg, #eab308, #ca8a04);
+      color: #090d16;
+      font-weight: 900;
+      font-size: 13px;
+      border: none;
+      border-radius: 10px;
+      padding: 10px 14px;
+      min-width: 92px;
+      cursor: pointer;
+      transition: transform 0.1s, opacity 0.15s;
+    }
+
+    .buy-btn:disabled {
+      background: #334155;
+      color: #64748b;
+      cursor: not-allowed;
+    }
+
+    .buy-btn:not(:disabled):active {
+      transform: scale(0.95);
+    }
+
+    /* Level Selector Grid */
+    .level-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 8px;
+      max-height: 280px;
+      overflow-y: auto;
+      padding: 4px;
+      margin-bottom: 18px;
+    }
+
+    .lvl-node {
+      padding: 10px 4px;
+      border-radius: 10px;
+      font-weight: 800;
+      font-size: 13px;
+      border: 1px solid #334155;
+      background: #1e293b;
+      color: #f8fafc;
+      cursor: pointer;
+    }
+
+    .lvl-node.unlocked:hover {
+      border-color: #38bdf8;
+      background: #0f2942;
+    }
+
+    .lvl-node.current {
+      background: #2563eb;
+      border-color: #93c5fd;
+    }
+
+    .lvl-node.locked {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    .stats-box {
+      background: #1e293b;
+      border-radius: 14px;
+      padding: 14px;
+      margin-bottom: 18px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      font-size: 14px;
+    }
+
+    .stat-val {
+      font-size: 18px;
+      font-weight: 900;
+      color: #38bdf8;
+    }
+
+    @media (min-width: 768px) {
+      .upgrade-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .ctrl-btn {
+        width: 62px;
+        height: 62px;
       }
     }
-  </script>
+  </style>
 </head>
 <body>
-  <div class="hud">
-    <div class="hp-wrap">
-      <span class="stat" id="hpLabel">HP: 100 / 100</span>
-      <div class="hp-bar"><div class="hp-fill" id="hpFill"></div></div>
+  <div id="game-container">
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- TOP HUD -->
+    <div id="hud">
+      <div class="hud-top-row">
+        <!-- 100 HP Health Bar -->
+        <div class="hp-wrapper">
+          <div class="hp-header">
+            <span>❤️ HEALTH</span>
+            <span id="hp-text">100 / 100</span>
+          </div>
+          <div class="hp-bar-bg">
+            <div id="hp-bar-fill"></div>
+          </div>
+        </div>
+
+        <!-- Level 1 to 100 Tracker -->
+        <div class="level-wrapper">
+          <div class="level-header">
+            <span id="level-label">LEVEL 1 / 100</span>
+            <span id="wave-progress-text">0 / 10</span>
+          </div>
+          <div class="level-bar-bg">
+            <div id="level-bar-fill"></div>
+          </div>
+        </div>
+
+        <!-- Money & Shop Controls -->
+        <div class="hud-right">
+          <div class="money-pill" id="money-display">$0</div>
+          <button class="hud-btn" id="open-shop-btn">⚡ UPGRADES</button>
+          <button class="hud-btn secondary" id="open-levels-btn">🗺️ LVLS</button>
+          <button class="hud-btn secondary" id="mute-btn" title="Toggle Sound">🔊</button>
+        </div>
+      </div>
+
+      <!-- Ability Cooldowns -->
+      <div class="ability-bars">
+        <div class="ability-pill">
+          <span>⚡ DASH</span>
+          <div class="mini-bar"><div id="dash-cd-fill"></div></div>
+        </div>
+        <div class="ability-pill" id="pulse-hud-pill">
+          <span>🌀 RANGED PULSE</span>
+          <div class="mini-bar"><div id="pulse-cd-fill"></div></div>
+        </div>
+      </div>
     </div>
-    <div class="stat lvl" id="levelLabel">Level: 1 / 100</div>
-    <div class="stat coins" id="coinLabel">Coins: 0</div>
-    <div class="stat" id="scoreLabel">Dodged: 0</div>
+
+    <!-- ON-SCREEN TOUCH / CLICK CONTROLS -->
+    <div id="mobile-controls">
+      <div class="ctrl-group">
+        <button class="ctrl-btn" id="btn-left">◀<span>LEFT</span></button>
+        <button class="ctrl-btn" id="btn-right">▶<span>RIGHT</span></button>
+      </div>
+      <div class="ctrl-group">
+        <button class="ctrl-btn pulse-btn" id="btn-pulse">🌀<span>PULSE</span></button>
+        <button class="ctrl-btn" id="btn-dash">⚡<span>DASH</span></button>
+      </div>
+    </div>
+
+    <!-- START MODAL -->
+    <div class="overlay-modal" id="start-modal">
+      <div class="modal-card">
+        <div class="game-title">BLADE DODGER</div>
+        <p class="subtitle">
+          Sharp knives, spinning shurikens, heavy axes, and fire daggers are flying straight at you! Dodge every blade to earn cash, upgrade your powers, and conquer all <strong>100 Levels</strong>.
+        </p>
+        <div class="controls-guide">
+          <div><strong>⬅️ / ➡️ or A / D:</strong> Move Left & Right</div>
+          <div><strong>SPACE / SHIFT:</strong> Quick Dodge Dash</div>
+          <div><strong>E / F or PULSE:</strong> Ranged Shockwave</div>
+          <div><strong>CLOSE CALL:</strong> Dodge late for 2x Cash!</div>
+        </div>
+        <button class="primary-cta" id="start-game-btn">START DODGING</button>
+      </div>
+    </div>
+
+    <!-- UPGRADE SHOP MODAL -->
+    <div class="overlay-modal hidden" id="shop-modal">
+      <div class="modal-card">
+        <div class="shop-header">
+          <h2 style="font-size: 22px; font-weight: 900;">⚡ UPGRADE LAB</h2>
+          <div class="money-pill" id="shop-money-display">$0</div>
+        </div>
+        <div class="upgrade-grid" id="upgrade-list">
+          <!-- Populated dynamically by JS -->
+        </div>
+        <button class="primary-cta" id="close-shop-btn">RESUME BATTLE</button>
+      </div>
+    </div>
+
+    <!-- LEVEL SELECT MODAL (1 TO 100) -->
+    <div class="overlay-modal hidden" id="levels-modal">
+      <div class="modal-card">
+        <div class="shop-header">
+          <h2 style="font-size: 22px; font-weight: 900;">🗺️ SELECT LEVEL (1–100)</h2>
+          <span style="font-size: 13px; color: #38bdf8; font-weight: 700;" id="max-lvl-badge">Unlocked: 1</span>
+        </div>
+        <div class="level-grid" id="level-grid">
+          <!-- Populated dynamically by JS -->
+        </div>
+        <button class="primary-cta" id="close-levels-btn">BACK TO GAME</button>
+      </div>
+    </div>
+
+    <!-- GAME OVER MODAL -->
+    <div class="overlay-modal hidden" id="gameover-modal">
+      <div class="modal-card">
+        <h2 class="game-title" style="background: linear-gradient(90deg, #f43f5e, #fb923c); -webkit-background-clip: text; -webkit-text-fill-color: transparent;">YOU GOT HIT!</h2>
+        <p class="subtitle">Your HP dropped to 0. Spend your cash on upgrades to survive higher levels!</p>
+        <div class="stats-box">
+          <div>
+            <div style="font-size: 12px; color: #94a3b8;">LEVEL REACHED</div>
+            <div class="stat-val" id="go-level">1</div>
+          </div>
+          <div>
+            <div style="font-size: 12px; color: #94a3b8;">BLADES DODGED</div>
+            <div class="stat-val" id="go-dodged">0</div>
+          </div>
+          <div>
+            <div style="font-size: 12px; color: #94a3b8;">TOTAL CASH</div>
+            <div class="stat-val" style="color: #fde047;" id="go-money">$0</div>
+          </div>
+          <div>
+            <div style="font-size: 12px; color: #94a3b8;">BEST LEVEL</div>
+            <div class="stat-val" style="color: #4ade80;" id="go-best">1</div>
+          </div>
+        </div>
+        <div style="display: flex; gap: 10px;">
+          <button class="primary-cta" style="background: linear-gradient(135deg, #eab308, #d97706); color: #090d16;" id="go-shop-btn">⚡ UPGRADES</button>
+          <button class="primary-cta" id="retry-btn">🔄 RETRY LEVEL</button>
+        </div>
+      </div>
+    </div>
   </div>
 
-  <div id="gameBox">
-    <div class="overlay" id="overScreen">
-      <h2 style="font-size:1.8rem;">BLADE HIT — GAME OVER</h2>
-      <p id="finalStats" style="color:#cbd5e1;"></p>
-      <button id="restartBtn">Play Again</button>
-    </div>
-  </div>
+  <script>
+    /* =========================================================================
+       SOUND EFFECTS ENGINE (PROCEDURAL WEB AUDIO API — ZERO EXTERNAL FILES)
+       ========================================================================= */
+    class SoundFX {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
 
-  <div class="shop">
-    <div style="display:flex;gap:8px;flex-wrap:wrap;">
-      <button id="speedBtn">Upgrade Dodge Speed (50 Coins)</button>
-      <button id="shieldBtn">Upgrade Armor / Less Damage (75 Coins)</button>
-      <button id="healBtn">Repair +30 HP (40 Coins)</button>
-    </div>
-    <span style="font-size:0.84rem;color:#94a3b8;">Move: A/D or Left/Right Arrows (or Drag)</span>
-  </div>
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
 
-  <script type="module">
-    import * as THREE from "three";
+      playTone(freq, endFreq, duration, type = 'sine', vol = 0.15) {
+        if (this.muted || !this.ctx) return;
+        try {
+          const osc = this.ctx.createOscillator();
+          const gain = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+          osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), this.ctx.currentTime + duration);
+          gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+          osc.connect(gain);
+          gain.connect(this.ctx.destination);
+          osc.start();
+          osc.stop(this.ctx.currentTime + duration);
+        } catch (e) {}
+      }
 
-    const box = document.getElementById("gameBox");
-    const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x070d1f);
-    scene.fog = new THREE.Fog(0x070d1f, 18, 65);
+      dodge(perfect = false) {
+        if (perfect) {
+          this.playTone(520, 1040, 0.16, 'triangle', 0.18);
+          setTimeout(() => this.playTone(780, 1320, 0.18, 'sine', 0.15), 60);
+        } else {
+          this.playTone(320, 580, 0.1, 'sine', 0.1);
+        }
+      }
 
-    const camera = new THREE.PerspectiveCamera(60, box.clientWidth / box.clientHeight, 0.1, 100);
-    camera.position.set(0, 5.2, 11);
-    camera.lookAt(0, 1.2, -6);
+      dash() {
+        this.playTone(260, 90, 0.18, 'sawtooth', 0.12);
+      }
 
-    const renderer = new THREE.WebGLRenderer({ antialias: true });
-    renderer.setSize(box.clientWidth, box.clientHeight);
-    box.appendChild(renderer.domElement);
+      pulse() {
+        this.playTone(180, 740, 0.28, 'sawtooth', 0.2);
+      }
 
-    scene.add(new THREE.AmbientLight(0x93c5fd, 1.2));
-    const dir = new THREE.DirectionalLight(0xffffff, 1.8);
-    dir.position.set(6, 14, 10);
-    scene.add(dir);
+      hit() {
+        this.playTone(140, 38, 0.3, 'square', 0.25);
+      }
 
-    const floor = new THREE.Mesh(
-      new THREE.PlaneGeometry(16, 90),
-      new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.8 })
-    );
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.z = -30;
-    scene.add(floor);
+      upgrade() {
+        this.playTone(440, 880, 0.2, 'triangle', 0.18);
+      }
 
-    const grid = new THREE.GridHelper(90, 45, 0x38bdf8, 0x1e293b);
-    grid.position.set(0, 0.02, -30);
-    scene.add(grid);
+      levelUp() {
+        this.playTone(440, 554, 0.12, 'triangle', 0.18);
+        setTimeout(() => this.playTone(554, 659, 0.12, 'triangle', 0.18), 110);
+        setTimeout(() => this.playTone(659, 880, 0.25, 'triangle', 0.22), 220);
+      }
+    }
 
-    const player = new THREE.Mesh(
-      new THREE.BoxGeometry(1.1, 1.6, 1.1),
-      new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x0284c7, emissiveIntensity: 0.35 })
-    );
-    player.position.set(0, 0.8, 3);
-    scene.add(player);
+    const sfx = new SoundFX();
 
-    let hp = 100;
-    const maxHp = 100;
-    let coins = 0;
-    let dodged = 0;
-    let level = 1;
-    let speedLvl = 1;
-    let armorLvl = 1;
-    let dead = false;
+    /* =========================================================================
+       SAVE DATA & UPGRADE DEFINITIONS
+       ========================================================================= */
+    const DEFAULT_SAVE = {
+      money: 0,
+      currentLevel: 1,
+      highestLevel: 1,
+      upgrades: {
+        reaction: 1,   // Movement speed & Dash cooldown
+        detect: 1,     // Detection radar ring & slow-down aura + danger lines
+        strength: 1,   // Max HP (+20 per lvl) & Damage reduction
+        ranged: 0,     // Unlocks & upgrades Ranged Pulse shockwave
+        bounty: 1      // Cash multiplier per dodged blade
+      }
+    };
 
-    const blades = [];
-    let spawnTimer = 0;
+    let saveData = loadSave();
 
-    function spawnBlade() {
-      const bladeGroup = new THREE.Group();
-      const steel = new THREE.Mesh(
-        new THREE.ConeGeometry(0.42, 1.9, 4),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, metalness: 0.85, roughness: 0.2 })
-      );
-      steel.rotation.x = Math.PI / 2;
-      bladeGroup.add(steel);
+    function loadSave() {
+      try {
+        const raw = localStorage.getItem('bladeDodgerSave_v1');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          return {
+            ...DEFAULT_SAVE,
+            ...parsed,
+            upgrades: { ...DEFAULT_SAVE.upgrades, ...(parsed.upgrades || {}) }
+          };
+        }
+      } catch (e) {}
+      return JSON.parse(JSON.stringify(DEFAULT_SAVE));
+    }
 
-      const laneX = (Math.random() - 0.5) * 12.5;
-      bladeGroup.position.set(laneX, 0.85, -48);
-      scene.add(bladeGroup);
-      blades.push({
-        mesh: bladeGroup,
-        speed: 18 + level * 0.42 + Math.random() * 6
+    function persistSave() {
+      try {
+        localStorage.setItem('bladeDodgerSave_v1', JSON.stringify(saveData));
+      } catch (e) {}
+    }
+
+    const UPGRADE_CONFIG = [
+      {
+        key: 'reaction',
+        name: '⚡ Fast Reaction',
+        desc: 'Move faster & recover Dash cooldown quicker.',
+        maxLevel: 25,
+        baseCost: 25,
+        costMult: 1.38
+      },
+      {
+        key: 'detect',
+        name: '📡 Detect Range',
+        desc: 'Expands radar ring, shows blade paths & slows nearby blades.',
+        maxLevel: 25,
+        baseCost: 30,
+        costMult: 1.4
+      },
+      {
+        key: 'strength',
+        name: '🛡️ Strength & HP',
+        desc: '+20 Max HP per level, heals HP & reduces blade damage.',
+        maxLevel: 25,
+        baseCost: 30,
+        costMult: 1.4
+      },
+      {
+        key: 'ranged',
+        name: '🌀 Ranged Pulse',
+        desc: 'Unlocks & upgrades a shockwave that blasts blades away for cash!',
+        maxLevel: 20,
+        baseCost: 50,
+        costMult: 1.48
+      },
+      {
+        key: 'bounty',
+        name: '💰 Cash Multiplier',
+        desc: 'Earn +25% more money every time you dodge a blade.',
+        maxLevel: 25,
+        baseCost: 40,
+        costMult: 1.42
+      }
+    ];
+
+    function getUpgradeCost(cfg, lvl) {
+      return Math.floor(cfg.baseCost * Math.pow(cfg.costMult, lvl));
+    }
+
+    /* =========================================================================
+       CANVAS & 3D PERSPECTIVE ENGINE SETUP
+       ========================================================================= */
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+
+    let width = 0;
+    let height = 0;
+
+    function resizeCanvas() {
+      width = canvas.width = window.innerWidth;
+      height = canvas.height = window.innerHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // 3D World Constants:
+    // X goes from -1.0 (far left) to +1.0 (far right)
+    // Z goes from 100 (distant horizon) to 0 (player line)
+    const PLAYER_Z = 4;
+    const HORIZON_Z = 100;
+
+    function project3D(worldX, worldY, worldZ) {
+      const horizonY = height * 0.30;
+      const groundY = height * 0.84;
+      // Perspective factor: 0 at horizon, 1 at player
+      const depth = Math.max(0.02, (HORIZON_Z - worldZ) / (HORIZON_Z - PLAYER_Z));
+      const scale = Math.pow(depth, 1.35);
+
+      const arenaHalfWidth = Math.min(width * 0.44, 420);
+      const screenX = width * 0.5 + worldX * arenaHalfWidth * scale;
+      const floorY = horizonY + (groundY - horizonY) * scale;
+      const screenY = floorY - worldY * scale * 120;
+
+      return { x: screenX, y: screenY, scale, floorY };
+    }
+
+    /* =========================================================================
+       GAME STATE & PLAYER STATS
+       ========================================================================= */
+    const game = {
+      running: false,
+      paused: false,
+      gameOver: false,
+      level: saveData.currentLevel,
+      dodgedInLevel: 0,
+      targetDodges: 10,
+      totalDodgedRun: 0,
+      spawnTimer: 0,
+      shakeTimer: 0,
+      shakeIntensity: 0,
+      flashAlpha: 0,
+      flashColor: '#ef4444',
+      gridOffset: 0,
+      projectiles: [],
+      particles: [],
+      floatingTexts: [],
+      pulseWave: null // { z, radius, alpha }
+    };
+
+    const player = {
+      x: 0,           // -0.88 to +0.88
+      vx: 0,
+      radius: 0.11,   // Collision width in world X
+      hp: 100,
+      maxHp: 100,
+      dashTimer: 0,
+      dashCooldown: 0,
+      dashDir: 0,
+      pulseCooldown: 0,
+      invulnTimer: 0,
+      tilt: 0
+    };
+
+    function getComputedStats() {
+      const u = saveData.upgrades;
+      const maxHp = 100 + (u.strength - 1) * 20;
+      const damageReduction = Math.min(0.65, (u.strength - 1) * 0.025);
+      const moveSpeed = 1.45 + (u.reaction - 1) * 0.085;
+      const dashCdMax = Math.max(0.45, 1.6 - (u.reaction - 1) * 0.045);
+      const detectZ = 22 + (u.detect - 1) * 2.4; // How far ahead radar detects
+      const detectSlow = Math.min(0.45, 0.06 + (u.detect - 1) * 0.016);
+      const rangedUnlocked = u.ranged > 0;
+      const pulseRangeZ = 24 + u.ranged * 2.2;
+      const pulseCdMax = Math.max(1.8, 6.5 - u.ranged * 0.22);
+      const moneyMult = 1 + (u.bounty - 1) * 0.25;
+
+      return {
+        maxHp,
+        damageReduction,
+        moveSpeed,
+        dashCdMax,
+        detectZ,
+        detectSlow,
+        rangedUnlocked,
+        pulseRangeZ,
+        pulseCdMax,
+        moneyMult
+      };
+    }
+
+    function initLevel(lvl) {
+      game.level = Math.max(1, Math.min(100, lvl));
+      saveData.currentLevel = game.level;
+      persistSave();
+
+      const stats = getComputedStats();
+      player.maxHp = stats.maxHp;
+      player.hp = player.maxHp;
+      player.x = 0;
+      player.vx = 0;
+      player.dashTimer = 0;
+      player.dashCooldown = 0;
+      player.pulseCooldown = 0;
+      player.invulnTimer = 0;
+
+      game.dodgedInLevel = 0;
+      // Level 1 needs 8 dodges, scaling smoothly up to 45 at Level 100
+      game.targetDodges = Math.floor(8 + (game.level - 1) * 0.38);
+      game.projectiles = [];
+      game.particles = [];
+      game.floatingTexts = [];
+      game.pulseWave = null;
+      game.spawnTimer = 0.6;
+      game.gameOver = false;
+
+      updateHUD();
+    }
+
+    /* =========================================================================
+       INPUT HANDLING (KEYBOARD + TOUCH / ON-SCREEN BUTTONS)
+       ========================================================================= */
+    const keys = { left: false, right: false };
+
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = true;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = true;
+      if (e.key === ' ' || e.key === 'Shift') {
+        e.preventDefault();
+        triggerDash();
+      }
+      if (e.key === 'e' || e.key === 'E' || e.key === 'f' || e.key === 'F') {
+        triggerPulse();
+      }
+    });
+
+    window.addEventListener('keyup', (e) => {
+      if (e.key === 'ArrowLeft' || e.key === 'a' || e.key === 'A') keys.left = false;
+      if (e.key === 'ArrowRight' || e.key === 'd' || e.key === 'D') keys.right = false;
+    });
+
+    function bindHoldButton(btnId, dirKey) {
+      const btn = document.getElementById(btnId);
+      const start = (e) => {
+        e.preventDefault();
+        sfx.init();
+        keys[dirKey] = true;
+        btn.classList.add('pressed');
+      };
+      const end = (e) => {
+        e.preventDefault();
+        keys[dirKey] = false;
+        btn.classList.remove('pressed');
+      };
+      btn.addEventListener('mousedown', start);
+      btn.addEventListener('touchstart', start, { passive: false });
+      window.addEventListener('mouseup', end);
+      btn.addEventListener('touchend', end);
+      btn.addEventListener('touchcancel', end);
+    }
+
+    bindHoldButton('btn-left', 'left');
+    bindHoldButton('btn-right', 'right');
+
+    document.getElementById('btn-dash').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      sfx.init();
+      triggerDash();
+    });
+
+    document.getElementById('btn-pulse').addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      sfx.init();
+      triggerPulse();
+    });
+
+    function triggerDash() {
+      if (!game.running || game.paused || game.gameOver) return;
+      if (player.dashCooldown > 0 || player.dashTimer > 0) return;
+
+      const stats = getComputedStats();
+      let dir = 0;
+      if (keys.left && !keys.right) dir = -1;
+      else if (keys.right && !keys.left) dir = 1;
+      else dir = player.x >= 0 ? -1 : 1; // Smart dash toward center if standing still
+
+      player.dashDir = dir;
+      player.dashTimer = 0.16;
+      player.dashCooldown = stats.dashCdMax;
+      player.invulnTimer = Math.max(player.invulnTimer, 0.22);
+      sfx.dash();
+      spawnBurst(player.x, 0.3, PLAYER_Z, '#38bdf8', 14);
+    }
+
+    function triggerPulse() {
+      if (!game.running || game.paused || game.gameOver) return;
+      const stats = getComputedStats();
+      if (!stats.rangedUnlocked) {
+        addFloatingText(player.x, 0.8, PLAYER_Z, 'LOCKED! Buy in Upgrades', '#c084fc');
+        return;
+      }
+      if (player.pulseCooldown > 0) return;
+
+      player.pulseCooldown = stats.pulseCdMax;
+      game.pulseWave = { z: PLAYER_Z, maxZ: PLAYER_Z + stats.pulseRangeZ, alpha: 1 };
+      sfx.pulse();
+
+      let destroyedCount = 0;
+      for (let i = game.projectiles.length - 1; i >= 0; i--) {
+        const p = game.projectiles[i];
+        if (p.z <= PLAYER_Z + stats.pulseRangeZ) {
+          spawnBurst(p.x, 0.35, p.z, '#c084fc', 16);
+          rewardDodge(p, true);
+          game.projectiles.splice(i, 1);
+          destroyedCount++;
+        }
+      }
+
+      if (destroyedCount > 0) {
+        addFloatingText(player.x, 1.0, PLAYER_Z, `PULSE BLAST x${destroyedCount}!`, '#e879f9');
+      }
+    }
+
+    /* =========================================================================
+       PROJECTILE SPAWNING & TYPES (SCALES FROM LEVEL 1 TO LEVEL 100)
+       ========================================================================= */
+    const WEAPON_TYPES = [
+      {
+        id: 'knife',
+        name: 'Throwing Knife',
+        minLevel: 1,
+        baseSpeed: 42,
+        damage: 18,
+        width: 0.08,
+        color: '#e2e8f0',
+        glow: '#38bdf8',
+        bounty: 6
+      },
+      {
+        id: 'shuriken',
+        name: 'Curving Shuriken',
+        minLevel: 3,
+        baseSpeed: 38,
+        damage: 22,
+        width: 0.10,
+        color: '#a855f7',
+        glow: '#d8b4fe',
+        bounty: 9
+      },
+      {
+        id: 'axe',
+        name: 'Heavy Battle Axe',
+        minLevel: 7,
+        baseSpeed: 31,
+        damage: 35,
+        width: 0.15,
+        color: '#f97316',
+        glow: '#fdba74',
+        bounty: 14
+      },
+      {
+        id: 'firedagger',
+        name: 'Inferno Dagger',
+        minLevel: 15,
+        baseSpeed: 56,
+        damage: 28,
+        width: 0.09,
+        color: '#ef4444',
+        glow: '#fde047',
+        bounty: 18
+      }
+    ];
+
+    function spawnWave() {
+      const lvl = game.level;
+      const available = WEAPON_TYPES.filter(w => lvl >= w.minLevel);
+
+      // Number of simultaneous blades scales gently from 1 at Level 1 up to 4 at Level 100
+      let count = 1;
+      if (lvl >= 12 && Math.random() < 0.35) count = 2;
+      if (lvl >= 35 && Math.random() < 0.35) count = 3;
+      if (lvl >= 70 && Math.random() < 0.25) count = 4;
+
+      // Always leave a safe gap for the player!
+      const safeGapX = (Math.random() * 1.3) - 0.65;
+
+      for (let i = 0; i < count; i++) {
+        const template = available[Math.floor(Math.random() * available.length)];
+        let spawnX = (Math.random() * 1.66) - 0.83;
+
+        // Bias first projectile toward player's current position so they have to actively dodge
+        if (i === 0 && Math.random() < 0.65) {
+          spawnX = Math.max(-0.83, Math.min(0.83, player.x + (Math.random() * 0.3 - 0.15)));
+        }
+
+        // Ensure it doesn't block the guaranteed safe escape lane
+        if (Math.abs(spawnX - safeGapX) < 0.28) {
+          spawnX = spawnX < safeGapX ? Math.max(-0.85, safeGapX - 0.32) : Math.min(0.85, safeGapX + 0.32);
+        }
+
+        // Speed scales smoothly from 1.0x at Level 1 to 2.15x at Level 100
+        const speedScale = 1 + (lvl - 1) * 0.0115;
+
+        game.projectiles.push({
+          type: template.id,
+          x: spawnX,
+          startX: spawnX,
+          z: HORIZON_Z,
+          speed: template.baseSpeed * speedScale,
+          damage: Math.round(template.damage * (1 + (lvl - 1) * 0.006)),
+          width: template.width,
+          color: template.color,
+          glow: template.glow,
+          bounty: template.bounty + Math.floor(lvl * 0.4),
+          spin: Math.random() * Math.PI * 2,
+          curveDir: Math.random() < 0.5 ? -1 : 1,
+          curveAmp: template.id === 'shuriken' ? (0.18 + Math.random() * 0.15) : 0,
+          dodged: false
+        });
+      }
+    }
+
+    /* =========================================================================
+       REWARDS, PARTICLES & FLOATING TEXT
+       ========================================================================= */
+    function rewardDodge(proj, fromPulse = false) {
+      const stats = getComputedStats();
+      const dist = Math.abs(proj.x - player.x);
+      const isCloseCall = !fromPulse && dist < (player.radius + proj.width * 0.5 + 0.14);
+
+      const mult = isCloseCall ? 2 : 1;
+      const earned = Math.max(1, Math.round(proj.bounty * stats.moneyMult * mult));
+
+      saveData.money += earned;
+      game.dodgedInLevel++;
+      game.totalDodgedRun++;
+
+      sfx.dodge(isCloseCall);
+
+      if (fromPulse) {
+        addFloatingText(proj.x, 0.5, proj.z, `+$${earned}`, '#e879f9');
+      } else if (isCloseCall) {
+        addFloatingText(player.x, 0.9, PLAYER_Z, `CLOSE CALL! +$${earned}`, '#fde047');
+        spawnBurst(player.x, 0.4, PLAYER_Z, '#fde047', 12);
+      } else {
+        addFloatingText(player.x, 0.75, PLAYER_Z, `+$${earned}`, '#4ade80');
+      }
+
+      // Check Level Up!
+      if (game.dodgedInLevel >= game.targetDodges) {
+        advanceLevel();
+      }
+
+      persistSave();
+      updateHUD();
+    }
+
+    function advanceLevel() {
+      sfx.levelUp();
+      const bonus = game.level * 15;
+      saveData.money += bonus;
+
+      if (game.level < 100) {
+        game.level++;
+        saveData.currentLevel = game.level;
+        if (game.level > saveData.highestLevel) {
+          saveData.highestLevel = game.level;
+        }
+        addFloatingText(0, 1.2, PLAYER_Z + 6, `LEVEL ${game.level}! +$${bonus} BONUS`, '#38bdf8');
+      } else {
+        addFloatingText(0, 1.2, PLAYER_Z + 6, `MASTER LEVEL 100 CLEARED! +$${bonus}`, '#fde047');
+      }
+
+      // Heal 25% HP on level clear
+      player.hp = Math.min(player.maxHp, player.hp + Math.round(player.maxHp * 0.25));
+      game.dodgedInLevel = 0;
+      game.targetDodges = Math.floor(8 + (game.level - 1) * 0.38);
+      persistSave();
+    }
+
+    function damagePlayer(rawDamage) {
+      if (player.invulnTimer > 0 || game.gameOver) return;
+      const stats = getComputedStats();
+      const finalDmg = Math.max(4, Math.round(rawDamage * (1 - stats.damageReduction)));
+
+      player.hp = Math.max(0, player.hp - finalDmg);
+      player.invulnTimer = 0.55;
+      game.shakeTimer = 0.28;
+      game.shakeIntensity = 14;
+      game.flashAlpha = 0.45;
+      game.flashColor = '#ef4444';
+
+      sfx.hit();
+      spawnBurst(player.x, 0.4, PLAYER_Z, '#ef4444', 22);
+      addFloatingText(player.x, 0.9, PLAYER_Z, `-${finalDmg} HP!`, '#f87171');
+      updateHUD();
+
+      if (player.hp <= 0) {
+        triggerGameOver();
+      }
+    }
+
+    function triggerGameOver() {
+      game.gameOver = true;
+      game.running = false;
+      persistSave();
+
+      document.getElementById('go-level').textContent = game.level;
+      document.getElementById('go-dodged').textContent = game.totalDodgedRun;
+      document.getElementById('go-money').textContent = `$${saveData.money}`;
+      document.getElementById('go-best').textContent = saveData.highestLevel;
+      document.getElementById('gameover-modal').classList.remove('hidden');
+    }
+
+    function spawnBurst(x, y, z, color, count) {
+      for (let i = 0; i < count; i++) {
+        game.particles.push({
+          x,
+          y,
+          z,
+          vx: (Math.random() - 0.5) * 1.8,
+          vy: Math.random() * 1.4 + 0.2,
+          vz: (Math.random() - 0.5) * 12,
+          life: 0.35 + Math.random() * 0.25,
+          maxLife: 0.6,
+          color,
+          size: 3 + Math.random() * 4
+        });
+      }
+    }
+
+    function addFloatingText(x, y, z, text, color) {
+      game.floatingTexts.push({
+        x,
+        y,
+        z,
+        text,
+        color,
+        life: 0.95,
+        maxLife: 0.95
       });
     }
 
-    const keys = {};
-    window.addEventListener("keydown", (e) => { keys[e.key.toLowerCase()] = true; });
-    window.addEventListener("keyup", (e) => { keys[e.key.toLowerCase()] = false; });
+    /* =========================================================================
+       UPDATE LOOP
+       ========================================================================= */
+    function update(dt) {
+      if (!game.running || game.paused || game.gameOver) return;
 
-    box.addEventListener("pointermove", (e) => {
-      if (dead) return;
-      const rect = box.getBoundingClientRect();
-      const norm = ((e.clientX - rect.left) / rect.width) * 2 - 1;
-      player.position.x = Math.max(-6.4, Math.min(6.4, norm * 6.8));
-    });
+      const stats = getComputedStats();
 
-    const hpLabel = document.getElementById("hpLabel");
-    const hpFill = document.getElementById("hpFill");
-    const levelLabel = document.getElementById("levelLabel");
-    const coinLabel = document.getElementById("coinLabel");
-    const scoreLabel = document.getElementById("scoreLabel");
-    const overScreen = document.getElementById("overScreen");
-    const finalStats = document.getElementById("finalStats");
-    const speedBtn = document.getElementById("speedBtn");
-    const shieldBtn = document.getElementById("shieldBtn");
-    const healBtn = document.getElementById("healBtn");
+      // Scroll 3D floor grid
+      game.gridOffset = (game.gridOffset + dt * (24 + game.level * 0.35)) % 10;
 
-    function updateUI() {
-      hpLabel.textContent = `HP: ${hp} / ${maxHp}`;
-      hpFill.style.width = `${(hp / maxHp) * 100}%`;
-      levelLabel.textContent = `Level: ${level} / 100`;
-      coinLabel.textContent = `Coins: ${coins}`;
-      scoreLabel.textContent = `Dodged: ${dodged}`;
-      speedBtn.textContent = `Upgrade Speed Lv.${speedLvl} (${speedLvl * 50} Coins)`;
-      speedBtn.disabled = coins < speedLvl * 50;
-      shieldBtn.textContent = `Upgrade Armor Lv.${armorLvl} (${armorLvl * 75} Coins)`;
-      shieldBtn.disabled = coins < armorLvl * 75;
-      healBtn.disabled = coins < 40 || hp >= maxHp;
-    }
+      // Screen shake & flash decay
+      if (game.shakeTimer > 0) game.shakeTimer -= dt;
+      if (game.flashAlpha > 0) game.flashAlpha = Math.max(0, game.flashAlpha - dt * 1.6);
 
-    speedBtn.onclick = () => {
-      const cost = speedLvl * 50;
-      if (coins >= cost) { coins -= cost; speedLvl++; updateUI(); }
-    };
-    shieldBtn.onclick = () => {
-      const cost = armorLvl * 75;
-      if (coins >= cost) { coins -= cost; armorLvl++; updateUI(); }
-    };
-    healBtn.onclick = () => {
-      if (coins >= 40 && hp < maxHp) {
-        coins -= 40;
-        hp = Math.min(maxHp, hp + 30);
-        updateUI();
+      // Player timers
+      if (player.dashCooldown > 0) player.dashCooldown = Math.max(0, player.dashCooldown - dt);
+      if (player.pulseCooldown > 0) player.pulseCooldown = Math.max(0, player.pulseCooldown - dt);
+      if (player.invulnTimer > 0) player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+
+      // Player movement
+      if (player.dashTimer > 0) {
+        player.dashTimer -= dt;
+        player.x += player.dashDir * stats.moveSpeed * 2.7 * dt;
+        player.tilt = player.dashDir * 0.42;
+      } else {
+        let moveDir = 0;
+        if (keys.left) moveDir -= 1;
+        if (keys.right) moveDir += 1;
+        player.x += moveDir * stats.moveSpeed * dt;
+        player.tilt += (moveDir * 0.22 - player.tilt) * Math.min(1, dt * 14);
       }
-    };
 
-    document.getElementById("restartBtn").onclick = () => {
-      blades.forEach((b) => scene.remove(b.mesh));
-      blades.length = 0;
-      hp = 100;
-      dodged = 0;
-      level = 1;
-      dead = false;
-      player.position.x = 0;
-      overScreen.classList.add("hidden");
-      updateUI();
-    };
+      // Clamp player within arena bounds
+      player.x = Math.max(-0.86, Math.min(0.86, player.x));
 
-    const clock = new THREE.Clock();
-    function animate() {
-      requestAnimationFrame(animate);
-      const dt = Math.min(clock.getDelta(), 0.05);
+      // Pulse wave visual animation
+      if (game.pulseWave) {
+        game.pulseWave.z += dt * 75;
+        game.pulseWave.alpha -= dt * 2.4;
+        if (game.pulseWave.alpha <= 0) game.pulseWave = null;
+      }
 
-      if (!dead) {
-        let dirX = 0;
-        if (keys["arrowleft"] || keys["a"]) dirX -= 1;
-        if (keys["arrowright"] || keys["d"]) dirX += 1;
-        const moveSpd = 10 + (speedLvl - 1) * 2.2;
-        player.position.x = Math.max(-6.4, Math.min(6.4, player.position.x + dirX * moveSpd * dt));
+      // Spawn timer (faster spawns as level goes from 1 to 100)
+      game.spawnTimer -= dt;
+      if (game.spawnTimer <= 0) {
+        spawnWave();
+        const interval = Math.max(0.36, 1.35 - (game.level - 1) * 0.01);
+        game.spawnTimer = interval;
+      }
 
-        grid.position.z += (14 + level * 0.25) * dt;
-        if (grid.position.z > -20) grid.position.z = -30;
+      // Update incoming projectiles
+      for (let i = game.projectiles.length - 1; i >= 0; i--) {
+        const p = game.projectiles[i];
 
-        spawnTimer -= dt;
-        if (spawnTimer <= 0) {
-          spawnBlade();
-          spawnTimer = Math.max(0.16, 0.65 - level * 0.005);
+        // Check if projectile is inside Player's Detect Range
+        const inDetectZone = p.z <= PLAYER_Z + stats.detectZ && p.z >= PLAYER_Z;
+        const speedMultiplier = inDetectZone ? (1 - stats.detectSlow) : 1;
+
+        p.z -= p.speed * speedMultiplier * dt;
+        p.spin += dt * 14;
+
+        // Curving trajectory for Shurikens
+        if (p.type === 'shuriken') {
+          const progress = 1 - (p.z / HORIZON_Z);
+          p.x = p.startX + Math.sin(progress * Math.PI * 1.4) * p.curveAmp * p.curveDir;
+          p.x = Math.max(-0.88, Math.min(0.88, p.x));
         }
 
-        for (let i = blades.length - 1; i >= 0; i--) {
-          const b = blades[i];
-          b.mesh.position.z += b.speed * dt;
-          b.mesh.rotation.z += 12 * dt;
-
-          const dx = Math.abs(b.mesh.position.x - player.position.x);
-          const dz = Math.abs(b.mesh.position.z - player.position.z);
-          if (dx < 0.85 && dz < 0.95) {
-            scene.remove(b.mesh);
-            blades.splice(i, 1);
-            const dmg = Math.max(6, 20 - (armorLvl - 1) * 3);
-            hp = Math.max(0, hp - dmg);
-            if (hp <= 0) {
-              dead = true;
-              finalStats.textContent = `Reached Level ${level} • Dodged ${dodged} Blades`;
-              overScreen.classList.remove("hidden");
-            }
-            updateUI();
+        // Collision check right as projectile crosses player plane
+        if (!p.dodged && p.z <= PLAYER_Z + 1.4 && p.z >= PLAYER_Z - 1.2) {
+          const hitDist = player.radius + p.width * 0.5;
+          if (Math.abs(p.x - player.x) < hitDist) {
+            damagePlayer(p.damage);
+            game.projectiles.splice(i, 1);
             continue;
           }
+        }
 
-          if (b.mesh.position.z > 8) {
-            scene.remove(b.mesh);
-            blades.splice(i, 1);
-            dodged++;
-            coins += 5 + Math.floor(level / 5);
-            level = Math.min(100, 1 + Math.floor(dodged / 8));
-            updateUI();
-          }
+        // Passed safely behind player -> Dodged!
+        if (!p.dodged && p.z < PLAYER_Z - 1.2) {
+          p.dodged = true;
+          rewardDodge(p, false);
+        }
+
+        // Remove when behind camera
+        if (p.z < -8) {
+          game.projectiles.splice(i, 1);
         }
       }
 
-      renderer.render(scene, camera);
+      // Update particles
+      for (let i = game.particles.length - 1; i >= 0; i--) {
+        const pt = game.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.z += pt.vz * dt;
+        pt.vy -= 3.2 * dt;
+        pt.life -= dt;
+        if (pt.life <= 0) game.particles.splice(i, 1);
+      }
+
+      // Update floating texts
+      for (let i = game.floatingTexts.length - 1; i >= 0; i--) {
+        const ft = game.floatingTexts[i];
+        ft.y += 0.65 * dt;
+        ft.life -= dt;
+        if (ft.life <= 0) game.floatingTexts.splice(i, 1);
+      }
+
+      // Update cooldown bars in HUD
+      document.getElementById('dash-cd-fill').style.width = `${Math.max(0, 100 - (player.dashCooldown / stats.dashCdMax) * 100)}%`;
+      if (stats.rangedUnlocked) {
+        document.getElementById('pulse-cd-fill').style.width = `${Math.max(0, 100 - (player.pulseCooldown / stats.pulseCdMax) * 100)}%`;
+      } else {
+        document.getElementById('pulse-cd-fill').style.width = '0%';
+      }
     }
 
-    window.addEventListener("resize", () => {
-      if (!box.clientWidth || !box.clientHeight) return;
-      camera.aspect = box.clientWidth / box.clientHeight;
-      camera.updateProjectionMatrix();
-      renderer.setSize(box.clientWidth, box.clientHeight);
+    /* =========================================================================
+       3D PERSPECTIVE RENDERER
+       ========================================================================= */
+    function render() {
+      ctx.save();
+
+      // Screen shake offset
+      if (game.shakeTimer > 0) {
+        const mag = game.shakeIntensity * (game.shakeTimer / 0.28);
+        ctx.translate((Math.random() - 0.5) * mag, (Math.random() - 0.5) * mag);
+      }
+
+      ctx.clearRect(0, 0, width, height);
+
+      const stats = getComputedStats();
+      const horizonY = height * 0.30;
+
+      // 1. Sky / Dojo Horizon Glow
+      const skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+      skyGrad.addColorStop(0, '#050814');
+      skyGrad.addColorStop(1, '#1e1b4b');
+      ctx.fillStyle = skyGrad;
+      ctx.fillRect(0, 0, width, horizonY);
+
+      // Sun / Moon Portal on Horizon
+      const sunRadius = Math.min(width, height) * 0.14;
+      const sunGrad = ctx.createRadialGradient(width * 0.5, horizonY, 5, width * 0.5, horizonY, sunRadius * 1.6);
+      sunGrad.addColorStop(0, 'rgba(56, 189, 248, 0.55)');
+      sunGrad.addColorStop(0.5, 'rgba(99, 102, 241, 0.2)');
+      sunGrad.addColorStop(1, 'rgba(15, 23, 42, 0)');
+      ctx.fillStyle = sunGrad;
+      ctx.beginPath();
+      ctx.arc(width * 0.5, horizonY, sunRadius * 1.6, 0, Math.PI * 2);
+      ctx.fill();
+
+      // 2. 3D Arena Floor
+      const farLeft = project3D(-1, 0, HORIZON_Z);
+      const farRight = project3D(1, 0, HORIZON_Z);
+      const nearLeft = project3D(-1, 0, 0);
+      const nearRight = project3D(1, 0, 0);
+
+      const floorGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+      floorGrad.addColorStop(0, '#0f172a');
+      floorGrad.addColorStop(1, '#1e293b');
+      ctx.fillStyle = floorGrad;
+      ctx.beginPath();
+      ctx.moveTo(farLeft.x, farLeft.y);
+      ctx.lineTo(farRight.x, farRight.y);
+      ctx.lineTo(nearRight.x, nearRight.y);
+      ctx.lineTo(nearLeft.x, nearLeft.y);
+      ctx.closePath();
+      ctx.fill();
+
+      // 3. Perspective Grid Lines
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.22)';
+      ctx.lineWidth = 1.5;
+
+      // Longitudinal lane lines
+      for (let gx = -1; gx <= 1.001; gx += 0.25) {
+        const pFar = project3D(gx, 0, HORIZON_Z);
+        const pNear = project3D(gx, 0, 0);
+        ctx.beginPath();
+        ctx.moveTo(pFar.x, pFar.y);
+        ctx.lineTo(pNear.x, pNear.y);
+        ctx.stroke();
+      }
+
+      // Horizontal depth lines scrolling toward player
+      for (let gz = HORIZON_Z; gz >= 0; gz -= 10) {
+        const zPos = Math.max(0, gz - game.gridOffset);
+        const pL = project3D(-1, 0, zPos);
+        const pR = project3D(1, 0, zPos);
+        ctx.beginPath();
+        ctx.moveTo(pL.x, pL.y);
+        ctx.lineTo(pR.x, pR.y);
+        ctx.stroke();
+      }
+
+      // Glowing Arena Side Borders
+      ctx.strokeStyle = '#38bdf8';
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(farLeft.x, farLeft.y);
+      ctx.lineTo(nearLeft.x, nearLeft.y);
+      ctx.moveTo(farRight.x, farRight.y);
+      ctx.lineTo(nearRight.x, nearRight.y);
+      ctx.stroke();
+
+      // 4. Detection Range Radar Zone (Upgraded via "Detect Range")
+      const detectFront = project3D(player.x, 0, PLAYER_Z + stats.detectZ);
+      const playerProj = project3D(player.x, 0, PLAYER_Z);
+      const radarRx = Math.min(width * 0.42, 340) * (0.32 + saveData.upgrades.detect * 0.02);
+      const radarRy = Math.max(18, (playerProj.floorY - detectFront.floorY) * 0.48);
+
+      ctx.save();
+      ctx.strokeStyle = 'rgba(34, 197, 94, 0.45)';
+      ctx.fillStyle = 'rgba(34, 197, 94, 0.08)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([8, 6]);
+      ctx.beginPath();
+      ctx.ellipse(playerProj.x, playerProj.floorY - radarRy * 0.45, radarRx, radarRy, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      ctx.restore();
+
+      // 5. Ranged Pulse Shockwave Visual
+      if (game.pulseWave) {
+        const pwProj = project3D(player.x, 0, game.pulseWave.z);
+        ctx.save();
+        ctx.strokeStyle = `rgba(192, 132, 252, ${game.pulseWave.alpha})`;
+        ctx.lineWidth = 6 * pwProj.scale;
+        ctx.beginPath();
+        ctx.ellipse(pwProj.x, pwProj.floorY, 220 * pwProj.scale, 45 * pwProj.scale, 0, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 6. Sort Projectiles far-to-near for proper 3D overlap
+      const sortedProjectiles = [...game.projectiles].sort((a, b) => b.z - a.z);
+
+      for (const p of sortedProjectiles) {
+        drawProjectile(p, stats);
+      }
+
+      // 7. Draw Playable Character
+      drawPlayer(playerProj);
+
+      // 8. Draw 3D Sparks / Particles
+      for (const pt of game.particles) {
+        const pp = project3D(pt.x, pt.y, pt.z);
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.fillStyle = pt.color;
+        ctx.beginPath();
+        ctx.arc(pp.x, pp.y, pt.size * pp.scale, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.globalAlpha = 1;
+
+      // 9. Draw Floating Money / Status Callouts
+      for (const ft of game.floatingTexts) {
+        const fp = project3D(ft.x, ft.y, ft.z);
+        ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+        ctx.font = `900 ${Math.round(16 * Math.max(0.85, fp.scale))}px Segoe UI, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#090d16';
+        ctx.fillText(ft.text, fp.x + 2, fp.y + 2);
+        ctx.fillStyle = ft.color;
+        ctx.fillText(ft.text, fp.x, fp.y);
+      }
+      ctx.globalAlpha = 1;
+
+      // 10. Damage Flash Overlay
+      if (game.flashAlpha > 0) {
+        ctx.fillStyle = `rgba(239, 68, 68, ${game.flashAlpha})`;
+        ctx.fillRect(0, 0, width, height);
+      }
+
+      ctx.restore();
+    }
+
+    function drawProjectile(p, stats) {
+      const proj = project3D(p.x, 0.35, p.z);
+      const targetProj = project3D(p.x, 0, PLAYER_Z);
+      const inDetectZone = p.z <= PLAYER_Z + stats.detectZ && p.z >= PLAYER_Z;
+
+      // Danger Trajectory Warning Line (highlighted when inside Detect Range)
+      ctx.save();
+      ctx.strokeStyle = inDetectZone ? 'rgba(239, 68, 68, 0.65)' : 'rgba(248, 113, 113, 0.18)';
+      ctx.lineWidth = inDetectZone ? 3 : 1.5;
+      ctx.setLineDash([6, 6]);
+      ctx.beginPath();
+      ctx.moveTo(proj.x, proj.floorY);
+      ctx.lineTo(targetProj.x, targetProj.floorY);
+      ctx.stroke();
+      ctx.restore();
+
+      // Floor shadow under blade
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
+      ctx.beginPath();
+      ctx.ellipse(proj.x, proj.floorY, 24 * proj.scale, 8 * proj.scale, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Draw Weapon Model
+      ctx.save();
+      ctx.translate(proj.x, proj.y);
+      const s = proj.scale * 38;
+
+      ctx.shadowColor = p.glow;
+      ctx.shadowBlur = inDetectZone ? 18 : 10;
+
+      if (p.type === 'knife' || p.type === 'firedagger') {
+        // Sharp pointing blade aimed straight at player
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.moveTo(0, s * 0.95);        // Sharp tip
+        ctx.lineTo(-s * 0.24, -s * 0.3);
+        ctx.lineTo(0, -s * 0.15);
+        ctx.lineTo(s * 0.24, -s * 0.3);
+        ctx.closePath();
+        ctx.fill();
+
+        // Hilt
+        ctx.fillStyle = '#334155';
+        ctx.fillRect(-s * 0.32, -s * 0.42, s * 0.64, s * 0.14);
+      } else if (p.type === 'shuriken') {
+        // Spinning 4-point Ninja Star
+        ctx.rotate(p.spin);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        for (let k = 0; k < 4; k++) {
+          const ang = (k * Math.PI) / 2;
+          ctx.lineTo(Math.cos(ang) * s * 0.85, Math.sin(ang) * s * 0.85);
+          ctx.lineTo(Math.cos(ang + 0.45) * s * 0.25, Math.sin(ang + 0.45) * s * 0.25);
+        }
+        ctx.closePath();
+        ctx.fill();
+      } else if (p.type === 'axe') {
+        // Heavy Spinning Battle Axe
+        ctx.rotate(p.spin * 0.7);
+        ctx.fillStyle = '#78350f';
+        ctx.fillRect(-s * 0.1, -s * 0.9, s * 0.2, s * 1.8);
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(0, -s * 0.35, s * 0.75, -0.4, Math.PI + 0.4);
+        ctx.fill();
+      }
+
+      ctx.restore();
+    }
+
+    function drawPlayer(proj) {
+      ctx.save();
+      ctx.translate(proj.x, proj.floorY);
+
+      // Blink when invulnerable after taking a hit
+      if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 20) % 2 === 0) {
+        ctx.globalAlpha = 0.45;
+      }
+
+      // Ground shadow
+      ctx.fillStyle = 'rgba(0, 0, 0, 0.55)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 36, 11, 0, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Tilt body when moving or dashing
+      ctx.rotate(player.tilt);
+
+      // Neon Ninja / Cyber Runner Character
+      // Legs
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 9;
+      ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(-10, -34);
+      ctx.lineTo(-14, -4);
+      ctx.moveTo(10, -34);
+      ctx.lineTo(14, -4);
+      ctx.stroke();
+
+      // Torso Armor
+      const bodyGrad = ctx.createLinearGradient(0, -76, 0, -32);
+      bodyGrad.addColorStop(0, '#38bdf8');
+      bodyGrad.addColorStop(1, '#1d4ed8');
+      ctx.fillStyle = bodyGrad;
+      ctx.beginPath();
+      ctx.roundRect(-18, -76, 36, 44, 10);
+      ctx.fill();
+
+      // Flowing Scarf
+      ctx.strokeStyle = '#f43f5e';
+      ctx.lineWidth = 7;
+      ctx.beginPath();
+      ctx.moveTo(0, -72);
+      ctx.quadraticCurveTo(-24 - player.tilt * 35, -66, -34 - player.tilt * 50, -52);
+      ctx.stroke();
+
+      // Head
+      ctx.fillStyle = '#f8fafc';
+      ctx.beginPath();
+      ctx.arc(0, -92, 16, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Glowing Cyber Visor
+      ctx.fillStyle = '#0ea5e9';
+      ctx.shadowColor = '#38bdf8';
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.roundRect(-12, -96, 24, 8, 4);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    /* =========================================================================
+       HUD & MODAL UI CONTROLLERS
+       ========================================================================= */
+    function updateHUD() {
+      const hpPct = Math.max(0, Math.min(100, (player.hp / player.maxHp) * 100));
+      document.getElementById('hp-bar-fill').style.width = `${hpPct}%`;
+      document.getElementById('hp-text').textContent = `${player.hp} / ${player.maxHp}`;
+
+      document.getElementById('level-label').textContent = `LEVEL ${game.level} / 100`;
+      document.getElementById('wave-progress-text').textContent = `${game.dodgedInLevel} / ${game.targetDodges}`;
+      const lvlPct = Math.min(100, (game.dodgedInLevel / game.targetDodges) * 100);
+      document.getElementById('level-bar-fill').style.width = `${lvlPct}%`;
+
+      document.getElementById('money-display').textContent = `$${saveData.money}`;
+      document.getElementById('shop-money-display').textContent = `$${saveData.money}`;
+    }
+
+    function renderShop() {
+      const list = document.getElementById('upgrade-list');
+      list.innerHTML = '';
+      document.getElementById('shop-money-display').textContent = `$${saveData.money}`;
+
+      UPGRADE_CONFIG.forEach((cfg) => {
+        const currentLvl = saveData.upgrades[cfg.key];
+        const isMax = currentLvl >= cfg.maxLevel;
+        const cost = getUpgradeCost(cfg, currentLvl);
+
+        const item = document.createElement('div');
+        item.className = 'upgrade-item';
+        item.innerHTML = `
+          <div class="upg-info">
+            <h4>${cfg.name}</h4>
+            <p>${cfg.desc}</p>
+            <div class="upg-lvl">Level ${currentLvl} / ${cfg.maxLevel}</div>
+          </div>
+          <button class="buy-btn" ${isMax || saveData.money < cost ? 'disabled' : ''}>
+            ${isMax ? 'MAXED' : `$${cost}`}
+          </button>
+        `;
+
+        const btn = item.querySelector('button');
+        btn.addEventListener('click', () => {
+          if (saveData.money >= cost && !isMax) {
+            saveData.money -= cost;
+            saveData.upgrades[cfg.key]++;
+
+            // If Strength upgraded, immediately boost Max HP & heal +20
+            if (cfg.key === 'strength') {
+              const stats = getComputedStats();
+              player.maxHp = stats.maxHp;
+              player.hp = Math.min(player.maxHp, player.hp + 20);
+            }
+
+            sfx.upgrade();
+            persistSave();
+            updateHUD();
+            renderShop();
+          }
+        });
+
+        list.appendChild(item);
+      });
+    }
+
+    function renderLevelGrid() {
+      const grid = document.getElementById('level-grid');
+      grid.innerHTML = '';
+      document.getElementById('max-lvl-badge').textContent = `Highest Unlocked: ${saveData.highestLevel}`;
+
+      for (let l = 1; l <= 100; l++) {
+        const btn = document.createElement('button');
+        const unlocked = l <= saveData.highestLevel;
+        btn.className = `lvl-node ${unlocked ? 'unlocked' : 'locked'} ${l === game.level ? 'current' : ''}`;
+        btn.textContent = unlocked ? `Lv ${l}` : `🔒 ${l}`;
+        if (unlocked) {
+          btn.addEventListener('click', () => {
+            document.getElementById('levels-modal').classList.add('hidden');
+            document.getElementById('gameover-modal').classList.add('hidden');
+            initLevel(l);
+            game.running = true;
+            game.paused = false;
+          });
+        }
+        grid.appendChild(btn);
+      }
+    }
+
+    // Modal Buttons
+    document.getElementById('start-game-btn').addEventListener('click', () => {
+      sfx.init();
+      document.getElementById('start-modal').classList.add('hidden');
+      initLevel(saveData.currentLevel);
+      game.running = true;
+      game.paused = false;
     });
 
-    updateUI();
-    animate();
+    document.getElementById('open-shop-btn').addEventListener('click', () => {
+      sfx.init();
+      game.paused = true;
+      renderShop();
+      document.getElementById('shop-modal').classList.remove('hidden');
+    });
+
+    document.getElementById('go-shop-btn').addEventListener('click', () => {
+      document.getElementById('gameover-modal').classList.add('hidden');
+      renderShop();
+      document.getElementById('shop-modal').classList.remove('hidden');
+    });
+
+    document.getElementById('close-shop-btn').addEventListener('click', () => {
+      document.getElementById('shop-modal').classList.add('hidden');
+      if (game.gameOver) {
+        initLevel(game.level);
+        game.running = true;
+      }
+      game.paused = false;
+    });
+
+    document.getElementById('open-levels-btn').addEventListener('click', () => {
+      sfx.init();
+      game.paused = true;
+      renderLevelGrid();
+      document.getElementById('levels-modal').classList.remove('hidden');
+    });
+
+    document.getElementById('close-levels-btn').addEventListener('click', () => {
+      document.getElementById('levels-modal').classList.add('hidden');
+      game.paused = false;
+    });
+
+    document.getElementById('retry-btn').addEventListener('click', () => {
+      sfx.init();
+      document.getElementById('gameover-modal').classList.add('hidden');
+      initLevel(game.level);
+      game.running = true;
+      game.paused = false;
+    });
+
+    document.getElementById('mute-btn').addEventListener('click', (e) => {
+      sfx.muted = !sfx.muted;
+      e.target.textContent = sfx.muted ? '🔇' : '🔊';
+    });
+
+    /* =========================================================================
+       MAIN ANIMATION LOOP
+       ========================================================================= */
+    let lastTime = 0;
+    function gameLoop(timestamp) {
+      if (!lastTime) lastTime = timestamp;
+      const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+      lastTime = timestamp;
+
+      update(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      updateHUD();
+      requestAnimationFrame(gameLoop);
+    };
   </script>
 </body>
 </html>
